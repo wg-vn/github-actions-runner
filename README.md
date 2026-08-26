@@ -1,5 +1,28 @@
 ![act-logo](https://raw.githubusercontent.com/wiki/nektos/act/img/logo-150.png)
 
+# This fork
+
+Fork of [nektos/act](https://github.com/nektos/act) that adds a `--systemd` flag.
+
+Job containers normally start with `tail -f /dev/null` as PID 1, so any step
+relying on `systemctl`/D-Bus (starting a preinstalled service like MySQL, for
+example) fails with "System has not been booted with systemd as init system".
+`--systemd` starts the job container with `/sbin/init` instead, so real
+services can be started the same way they would be on a GitHub-hosted runner:
+
+```
+act -j my-job --systemd
+```
+
+Under the hood this also implies privileged mode, pre-mounts `/run` as tmpfs
+(so systemd doesn't remount over — and hide — act's own `/var/run/act` volume
+mount during boot), and waits for systemd to finish booting before act copies
+step scripts into the container.
+
+See [wg-vn/github-actions-runner-image](https://github.com/wg-vn/github-actions-runner-image)
+for a `catthehacker/ubuntu:act-latest`-based image with `mysql-server`
+preinstalled, meant to be used together with this flag via `-P`.
+
 # Overview [![push](https://github.com/nektos/act/workflows/push/badge.svg?branch=master&event=push)](https://github.com/nektos/act/actions) [![Go Report Card](https://goreportcard.com/badge/github.com/nektos/act)](https://goreportcard.com/report/github.com/nektos/act) [![awesome-runners](https://img.shields.io/badge/listed%20on-awesome--runners-blue.svg)](https://github.com/jonico/awesome-runners)
 
 > "Think globally, `act` locally"
