@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/nektos/act/pkg/common"
 	"github.com/nektos/act/pkg/common/git"
@@ -165,11 +166,20 @@ func (ghc *GithubContext) SetSha(ctx context.Context, repoPath string) {
 	}
 }
 
+// repoFallbackWarned records which repo/remote combinations have already
+// logged the github.repository fallback warning. The github context is built
+// for every expression evaluation, so later fallbacks log at debug level.
+var repoFallbackWarned sync.Map
+
 func (ghc *GithubContext) SetRepositoryAndOwner(ctx context.Context, githubInstance string, remoteName string, repoPath string) {
 	if ghc.Repository == "" {
 		repo, err := git.FindGithubRepo(ctx, repoPath, githubInstance, remoteName)
 		if err != nil {
-			common.Logger(ctx).Warningf("unable to determine github.repository from git remote (githubInstance: %v; remoteName: %v, repoPath: %v): %v - falling back to placeholder 'nektos/act'; set GITHUB_REPOSITORY to override", githubInstance, remoteName, repoPath, err)
+			logf := common.Logger(ctx).Debugf
+			if _, warned := repoFallbackWarned.LoadOrStore(githubInstance+"|"+remoteName+"|"+repoPath, true); !warned {
+				logf = common.Logger(ctx).Warningf
+			}
+			logf("unable to determine github.repository from git remote (githubInstance: %v; remoteName: %v, repoPath: %v): %v - falling back to placeholder 'nektos/act'; set GITHUB_REPOSITORY to override", githubInstance, remoteName, repoPath, err)
 			// nektos/act is used as a default action, so why not a repo?
 			ghc.Repository = "nektos/act"
 			ghc.RepositoryOwner = strings.Split(ghc.Repository, "/")[0]

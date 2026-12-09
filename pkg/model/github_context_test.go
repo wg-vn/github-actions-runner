@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/nektos/act/pkg/common"
 	log "github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -209,4 +211,24 @@ func TestSetSha(t *testing.T) {
 			assert.Equal(t, table.sha, ghc.Sha)
 		})
 	}
+}
+
+func TestSetRepositoryAndOwnerFallbackWarnsOnce(t *testing.T) {
+	logger, hook := test.NewNullLogger()
+	logger.SetLevel(log.DebugLevel)
+	ctx := common.WithLogger(context.Background(), logger)
+	repoPath := t.TempDir() // not a git repository
+
+	for range 3 {
+		ghc := &GithubContext{}
+		ghc.SetRepositoryAndOwner(ctx, "github.com", "origin", repoPath)
+		assert.Equal(t, "nektos/act", ghc.Repository)
+		assert.Equal(t, "nektos", ghc.RepositoryOwner)
+	}
+
+	levels := []log.Level{}
+	for _, e := range hook.AllEntries() {
+		levels = append(levels, e.Level)
+	}
+	assert.Equal(t, []log.Level{log.WarnLevel, log.DebugLevel, log.DebugLevel}, levels)
 }

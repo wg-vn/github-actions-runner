@@ -16,10 +16,12 @@ services can be started the same way they would be on a GitHub-hosted runner:
 act -j my-job --systemd
 ```
 
-Under the hood this also implies privileged mode, pre-mounts `/run` as tmpfs
-(so systemd doesn't remount over — and hide — act's own `/var/run/act` volume
-mount during boot), and waits for systemd to finish booting before act copies
-step scripts into the container.
+Under the hood this also implies privileged mode, pre-mounts `/run` and `/tmp`
+as tmpfs (so systemd doesn't mount over, and hide, act's own `/var/run/act`
+volume or a workspace under `/tmp` during boot), and waits up to 2 minutes for
+systemd to finish booting before act copies step scripts into the container.
+It works with `--container-options-policy=restrict`, since these settings come
+from the flag rather than from the workflow's container options.
 
 See [wg-vn/github-actions-runner-image](https://github.com/wg-vn/github-actions-runner-image)
 for a `catthehacker/ubuntu:act-latest`-based image with `mysql-server`
